@@ -551,7 +551,8 @@ const CONTENT = {
       }
     ],
     education: [
-      { school: "Centro de Estudios Ballester (CEB)", detail: "Bachiller en Administración y Gestión Empresarial." }
+      { school: "Universidad Tecnológica Nacional (UTN)", detail: "Tecnicatura Universitaria en Programación. En curso." },
+      { school: "Instituto Superior de Formación Académica ET424", detail: "Bachiller en Economía y Administración." }
     ],
     certifications: [
       "Coderhouse — Data Analyst.",
@@ -702,7 +703,8 @@ const CONTENT = {
       }
     ],
     education: [
-      { school: "Centro de Estudios Ballester (CEB)", detail: "High school diploma in Business Administration and Management." }
+      { school: "Universidad Tecnológica Nacional (UTN)", detail: "Technical Degree in Programming. In progress." },
+      { school: "Instituto Superior de Formación Académica ET424", detail: "High school diploma in Economics and Administration." }
     ],
     certifications: [
       "Coderhouse — Data Analyst.",
@@ -845,8 +847,8 @@ async function loadCircularPhoto(url, sizePx = 320) {
    saw nothing and treated it as a scanned image. Drawing the text
    natively fixes that at the root, and also gives real clickable links.
    Sections are measured before they're drawn so a page break never lands
-   in the middle of a role/company/bullet group, and "Experiencia Previa
-   en Logística" is still forced onto its own fresh page, as before. */
+   in the middle of a role/company/bullet group, and spacing
+   is kept compact so the whole CV fits on two A4 pages. */
 async function downloadPdf() {
   const btn = document.getElementById("pdfBtnTop");
   btn.disabled = true;
@@ -858,13 +860,13 @@ async function downloadPdf() {
 
     const pageW = doc.internal.pageSize.getWidth();
     const pageH = doc.internal.pageSize.getHeight();
-    const sidebarW = 62;
-    const sbPad = 8;
+    const sidebarW = 57;
+    const sbPad = 6;
     const sbW = sidebarW - sbPad * 2;
-    const mainX = sidebarW + 10;
-    const mainW = pageW - mainX - 12;
-    const topY = 18;
-    const bottomLimit = pageH - 15;
+    const mainX = sidebarW + 8;
+    const mainW = pageW - mainX - 9;
+    const topY = 13;
+    const bottomLimit = pageH - 8;
 
     const COLOR = {
       graphite900: [29, 31, 34],
@@ -877,7 +879,7 @@ async function downloadPdf() {
       sidebarMuted: [167, 172, 178]
     };
 
-    const lh = size => size * 0.49;
+    const lh = size => size * 0.438;
 
     function drawSidebarStrip() {
       doc.setFillColor(...COLOR.graphite900);
@@ -897,13 +899,13 @@ async function downloadPdf() {
     function heading(text) {
       ensureSpace(12);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
+      doc.setFontSize(10.5);
       doc.setTextColor(...COLOR.graphite800);
       doc.text(text.toUpperCase(), mainX, y);
       doc.setDrawColor(...COLOR.graphite800);
       doc.setLineWidth(0.5);
       doc.line(mainX, y + 1.8, mainX + mainW, y + 1.8);
-      y += 9;
+      y += 7;
     }
 
     function paragraph(text, { size = 10, style = "normal", color = COLOR.textMain, gapAfter = 3 } = {}) {
@@ -922,7 +924,7 @@ async function downloadPdf() {
     // Measures the whole list first so a short list (like the
     // certifications list) doesn't get orphaned — a couple of items on
     // one page and the rest on an otherwise-empty next page.
-    function bulletList(items, { size = 9.5 } = {}) {
+    function bulletList(items, { size = 9 } = {}) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(size);
       let totalLines = 0;
@@ -937,7 +939,7 @@ async function downloadPdf() {
       const step = lh(size);
       wrapped.forEach(lines => {
         lines.forEach((line, i) => {
-          if (i === 0) doc.text("-", mainX, y);
+          if (i === 0) doc.text("\u2022", mainX, y);
           doc.text(line, mainX + 4, y);
           y += step;
         });
@@ -958,7 +960,7 @@ async function downloadPdf() {
         doc.text(roleText, mainX, y);
         const w = doc.getTextWidth(roleText);
         doc.setTextColor(...colorCompany);
-        doc.text(company, mainX + w + 0.4, y);
+        doc.text(company, mainX + w + 0.9, y);
         y += lh(size);
       } else {
         doc.setTextColor(...colorRole);
@@ -981,27 +983,27 @@ async function downloadPdf() {
     // is drawn as a unit, so a page break never lands mid-block. ----
 
     function subroleHeight(sr) {
-      doc.setFont("helvetica", "bold"); doc.setFontSize(10.5);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10);
       const titleLines = doc.splitTextToSize(sr.title, mainW - 4).length;
-      doc.setFont("helvetica", "italic"); doc.setFontSize(9);
+      doc.setFont("helvetica", "italic"); doc.setFontSize(8.5);
       const metaLines = doc.splitTextToSize(sr.meta, mainW - 4).length;
-      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
       let bulletLines = 0;
       sr.bullets.forEach(b => { bulletLines += doc.splitTextToSize(b, mainW - 8).length; });
-      return titleLines * lh(10.5) + metaLines * lh(9) + bulletLines * lh(9.5) + 6;
+      return titleLines * lh(10) + metaLines * lh(8.5) + bulletLines * lh(9) + 6;
     }
 
     // Alto mínimo para arrancar un subrol: título + meta + primer bullet.
     // El subrol ya NO es un bloque atómico: puede partirse entre páginas
     // bullet por bullet, así no queda un hueco en blanco enorme.
     function subroleLeadHeight(sr) {
-      doc.setFont("helvetica", "bold"); doc.setFontSize(10.5);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10);
       const titleLines = doc.splitTextToSize(sr.title, mainW - 4).length;
-      doc.setFont("helvetica", "italic"); doc.setFontSize(9);
+      doc.setFont("helvetica", "italic"); doc.setFontSize(8.5);
       const metaLines = doc.splitTextToSize(sr.meta, mainW - 4).length;
-      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
-      const firstBullet = doc.splitTextToSize(sr.bullets[0], mainW - 8).length * lh(9.5);
-      return titleLines * lh(10.5) + metaLines * lh(9) + firstBullet + 6;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+      const firstBullet = doc.splitTextToSize(sr.bullets[0], mainW - 8).length * lh(9);
+      return titleLines * lh(10) + metaLines * lh(8.5) + firstBullet + 6;
     }
 
     function drawSubrole(sr) {
@@ -1010,124 +1012,114 @@ async function downloadPdf() {
       const closeSeg = () => {
         doc.setDrawColor(...COLOR.graphite300);
         doc.setLineWidth(0.35);
-        doc.line(mainX, segStart, mainX, y - lh(9.5) + 1);
+        doc.line(mainX, segStart, mainX, y - lh(9) + 1);
       };
 
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(10.5);
+      doc.setFontSize(10);
       doc.setTextColor(...COLOR.graphite800);
-      doc.splitTextToSize(sr.title, mainW - 4).forEach(line => { doc.text(line, mainX + 4, y); y += lh(10.5); });
+      doc.splitTextToSize(sr.title, mainW - 4).forEach(line => { doc.text(line, mainX + 4, y); y += lh(10); });
 
       doc.setFont("helvetica", "italic");
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setTextColor(...COLOR.textMuted);
-      doc.splitTextToSize(sr.meta, mainW - 4).forEach(line => { doc.text(line, mainX + 4, y); y += lh(9); });
+      doc.splitTextToSize(sr.meta, mainW - 4).forEach(line => { doc.text(line, mainX + 4, y); y += lh(8.5); });
       y += 1;
 
       sr.bullets.forEach(b => {
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(9.5);
+        doc.setFontSize(9);
         const lines = doc.splitTextToSize(b, mainW - 8);
-        if (y + lines.length * lh(9.5) > bottomLimit) {
+        if (y + lines.length * lh(9) > bottomLimit) {
           closeSeg();
           newMainPage();
           segStart = y - 2;
           doc.setFont("helvetica", "normal");
-          doc.setFontSize(9.5);
+          doc.setFontSize(9);
         }
         doc.setTextColor(...COLOR.textMain);
         lines.forEach((line, i) => {
-          if (i === 0) doc.text("-", mainX + 4, y);
+          if (i === 0) doc.text("\u2022", mainX + 4, y);
           doc.text(line, mainX + 8, y);
-          y += lh(9.5);
+          y += lh(9);
         });
       });
 
       closeSeg();
-      y += 5;
+      y += 3;
     }
 
     function simpleJobHeight(job) {
-      const titleH = titleLineHeight(job.role, job.company, 11);
-      doc.setFont("helvetica", "italic"); doc.setFontSize(9);
-      const metaH = doc.splitTextToSize(job.meta, mainW).length * lh(9);
+      const titleH = titleLineHeight(job.role, job.company, 10);
+      doc.setFont("helvetica", "italic"); doc.setFontSize(8.5);
+      const metaH = doc.splitTextToSize(job.meta, mainW).length * lh(8.5);
       let bulletH = 0;
-      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
-      job.bullets.forEach(b => { bulletH += doc.splitTextToSize(b, mainW - 4).length * lh(9.5); });
-      return titleH + metaH + bulletH + 9;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+      job.bullets.forEach(b => { bulletH += doc.splitTextToSize(b, mainW - 4).length * lh(9); });
+      return titleH + metaH + bulletH + 3;
     }
 
     function drawSimpleJob(job) {
       ensureSpace(simpleJobHeight(job));
-      titleLine(job.role, job.company, 11, COLOR.graphite900, COLOR.graphite700);
+      titleLine(job.role, job.company, 10, COLOR.graphite900, COLOR.graphite700);
       y += 1;
       doc.setFont("helvetica", "italic");
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setTextColor(...COLOR.textMuted);
-      doc.splitTextToSize(job.meta, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(9); });
+      doc.splitTextToSize(job.meta, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(8.5); });
       y += 2;
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(9.5);
+      doc.setFontSize(9);
       doc.setTextColor(...COLOR.textMain);
       job.bullets.forEach(b => {
         doc.splitTextToSize(b, mainW - 4).forEach((line, i) => {
-          if (i === 0) doc.text("-", mainX, y);
+          if (i === 0) doc.text("\u2022", mainX, y);
           doc.text(line, mainX + 4, y);
-          y += lh(9.5);
+          y += lh(9);
         });
       });
-      y += 8;
+      y += 4;
     }
 
     function priorItemHeight(p) {
-      const titleH = titleLineHeight(p.role, p.company, 10);
-      doc.setFont("helvetica", "italic"); doc.setFontSize(9);
-      const periodH = doc.splitTextToSize(p.period, mainW).length * lh(9);
-      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
-      const noteH = doc.splitTextToSize(p.note, mainW).length * lh(9);
-      return titleH + periodH + noteH + 7.5;
+      const titleH = titleLineHeight(p.role, p.company, 9.5);
+      doc.setFont("helvetica", "italic"); doc.setFontSize(8.5);
+      const periodH = doc.splitTextToSize(p.period, mainW).length * lh(8.5);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
+      const noteH = doc.splitTextToSize(p.note, mainW).length * lh(8.5);
+      return titleH + periodH + noteH + 2;
     }
 
     function drawPriorItem(p) {
       ensureSpace(priorItemHeight(p));
-      titleLine(p.role, p.company, 10, COLOR.graphite900, COLOR.graphite900);
+      titleLine(p.role, p.company, 9.5, COLOR.graphite900, COLOR.graphite900);
       y += 1;
       doc.setFont("helvetica", "italic");
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setTextColor(...COLOR.textMuted);
-      doc.splitTextToSize(p.period, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(9); });
-      y += 1.5;
+      doc.splitTextToSize(p.period, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(8.5); });
+      y += 0.5;
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setTextColor(...COLOR.textMain);
-      doc.splitTextToSize(p.note, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(9); });
-      y += 6;
+      doc.splitTextToSize(p.note, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(8.5); });
+      y += 3;
     }
 
+    // Institución en negrita y el título en el renglón de abajo.
     function eduLine(school, detail) {
-      ensureSpace(lh(9.5) + 2);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      const lines = doc.splitTextToSize(detail, mainW);
+      ensureSpace((lines.length + 1) * lh(9) + 2);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(9.5);
-      const label = school + " — ";
-      const full = label + detail;
-      if (doc.getTextWidth(full) <= mainW) {
-        doc.setTextColor(...COLOR.graphite900);
-        doc.text(label, mainX, y);
-        const w = doc.getTextWidth(label);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(...COLOR.textMain);
-        doc.text(detail, mainX + w, y);
-        y += lh(9.5) + 2;
-      } else {
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(...COLOR.textMain);
-        doc.splitTextToSize(full, mainW).forEach(line => {
-          ensureSpace(lh(9.5));
-          doc.text(line, mainX, y);
-          y += lh(9.5);
-        });
-        y += 2;
-      }
+      doc.setTextColor(...COLOR.graphite900);
+      doc.text(school, mainX, y);
+      y += lh(9);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...COLOR.textMain);
+      lines.forEach(line => { doc.text(line, mainX, y); y += lh(9); });
+      y += 2;
     }
 
     // ---------------- Sidebar (drawn once, on page 1) ----------------
@@ -1207,7 +1199,7 @@ async function downloadPdf() {
     y = topY;
 
     heading(c.summaryHeading);
-    c.summary.forEach(p => paragraph(p, { size: 10, gapAfter: 3 }));
+    c.summary.forEach(p => paragraph(p, { size: 9.3, gapAfter: 2 }));
     y += 3;
 
     heading(c.experienceHeading);
@@ -1215,14 +1207,14 @@ async function downloadPdf() {
       if (job.subroles) {
         ensureSpace(14 + subroleLeadHeight(job.subroles[0]));
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(12.5);
+        doc.setFontSize(11.5);
         doc.setTextColor(...COLOR.graphite900);
         doc.text(job.company, mainX, y);
-        y += lh(12.5);
+        y += lh(11.5);
         doc.setFont("helvetica", "normal");
-        doc.setFontSize(9);
+        doc.setFontSize(8.5);
         doc.setTextColor(...COLOR.textMuted);
-        doc.splitTextToSize(job.meta, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(9); });
+        doc.splitTextToSize(job.meta, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(8.5); });
         y += 3;
         job.subroles.forEach(drawSubrole);
         y += 3;
@@ -1231,10 +1223,10 @@ async function downloadPdf() {
       }
     });
 
-    // Hardcoded: "Experiencia Previa en Logística" always starts on a
-    // fresh page, so it never has its heading or first entries dangling
-    // at the bottom of the previous page.
-    if (y !== topY) newMainPage();
+    // Sin salto de página forzado: el CV entra en 2 hojas A4 (29/12/2026).
+    // Solo se pasa de hoja si no entran el título y el primer puesto.
+    if (y !== topY) y += 2;
+    ensureSpace(7 + priorItemHeight(c.priorExperience[0]));
     heading(c.priorHeading);
     c.priorExperience.forEach(drawPriorItem);
 
@@ -1246,12 +1238,12 @@ async function downloadPdf() {
     // Keep the heading and its (short) list together, so the heading
     // never ends up orphaned alone at the bottom of a page.
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9.5);
+    doc.setFontSize(9);
     let certLines = 0;
     c.certifications.forEach(t => { certLines += doc.splitTextToSize(t, mainW - 6).length; });
-    ensureSpace(12 + certLines * lh(9.5));
+    ensureSpace(12 + certLines * lh(9));
     heading(c.certsHeading);
-    bulletList(c.certifications, { size: 9.5 });
+    bulletList(c.certifications, { size: 9 });
 
     const filename = currentLang === "es"
       ? "CV_Nahuel_Cialone.pdf"
