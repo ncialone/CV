@@ -465,7 +465,28 @@ const CONTENT = {
               "Aplicación de conocimientos en programación y bases de datos para comprender la lógica técnica del ERP y facilitar la comunicación entre negocio y tecnología.",
               "Soporte continuo a usuarios para mejorar la forma en que consumen e interpretan la información."
             ]
-          },
+          }
+        ]
+      },
+      {
+        company: "Argón Global Tech",
+        meta: "Consultora tecnológica especializada en pagos digitales y finanzas embebidas",
+        subroles: [
+          {
+            title: "Desarrollador Full Stack Junior (ingreso como Trainee)",
+            meta: "2024 – 2025 · en paralelo con Lustramax",
+            bullets: [
+              "Mantenimiento correctivo y mejoras del homebanking de una entidad bancaria, una plataforma transaccional de misión crítica.",
+              "Desarrollo e integración de APIs con PHP y Laravel, en una arquitectura de microservicios dockerizados y con control de versiones en Git.",
+              "Participación en Simp 2.0, plataforma integradora de medios de pago, en el proceso de conciliación de cobros."
+            ]
+          }
+        ]
+      },
+      {
+        company: "Lustramax",
+        meta: "Tortuguitas, Buenos Aires, Argentina",
+        subroles: [
           {
             title: "Analista de Datos",
             meta: "2023 – 2025",
@@ -612,7 +633,28 @@ const CONTENT = {
               "Application of programming and database knowledge to understand the ERP's technical logic and facilitate communication between business and technology.",
               "Ongoing user support to improve how information is consumed and interpreted."
             ]
-          },
+          }
+        ]
+      },
+      {
+        company: "Argón Global Tech",
+        meta: "Technology consultancy specialized in digital payments and embedded finance",
+        subroles: [
+          {
+            title: "Junior Full Stack Developer (joined as Trainee)",
+            meta: "2024 – 2025 · alongside Lustramax",
+            bullets: [
+              "Corrective maintenance and improvements to a bank's online banking system, a mission-critical transactional platform.",
+              "API development and integration with PHP and Laravel, within a Dockerized microservices architecture and Git version control.",
+              "Contributed to Simp 2.0, a payment-methods integration platform, on its collections reconciliation process."
+            ]
+          }
+        ]
+      },
+      {
+        company: "Lustramax",
+        meta: "Tortuguitas, Buenos Aires, Argentina",
+        subroles: [
           {
             title: "Data Analyst",
             meta: "2023 – 2025",
@@ -1071,29 +1113,33 @@ async function downloadPdf() {
       y += 4;
     }
 
+    // Período a la derecha del título, para que el CV entre en 2 hojas.
+    function priorTitleLines(p) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      return doc.splitTextToSize(p.role + " — " + p.company, mainW - (p.period.length > 4 ? 21 : 10));
+    }
+
     function priorItemHeight(p) {
-      const titleH = titleLineHeight(p.role, p.company, 9.5);
-      doc.setFont("helvetica", "italic"); doc.setFontSize(8.5);
-      const periodH = doc.splitTextToSize(p.period, mainW).length * lh(8.5);
+      const titleH = priorTitleLines(p).length * lh(9.5);
       doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
-      const noteH = doc.splitTextToSize(p.note, mainW).length * lh(8.5);
-      return titleH + periodH + noteH + 2;
+      return titleH + doc.splitTextToSize(p.note, mainW).length * lh(8.5) + 1;
     }
 
     function drawPriorItem(p) {
       ensureSpace(priorItemHeight(p));
-      titleLine(p.role, p.company, 9.5, COLOR.graphite900, COLOR.graphite900);
-      y += 1;
+      const titleY = y;
+      const titleLines = priorTitleLines(p);
+      doc.setTextColor(...COLOR.graphite900);
+      titleLines.forEach(line => { doc.text(line, mainX, y); y += lh(9.5); });
       doc.setFont("helvetica", "italic");
       doc.setFontSize(8.5);
       doc.setTextColor(...COLOR.textMuted);
-      doc.splitTextToSize(p.period, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(8.5); });
-      y += 0.5;
+      doc.text(p.period, mainX + mainW, titleY, { align: "right" });
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
       doc.setTextColor(...COLOR.textMain);
       doc.splitTextToSize(p.note, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(8.5); });
-      y += 3;
+      y += 2.1;
     }
 
     // Institución en negrita y el título en el renglón de abajo.
@@ -1195,7 +1241,7 @@ async function downloadPdf() {
     heading(c.experienceHeading);
     c.experience.forEach(job => {
       if (job.subroles) {
-        ensureSpace(14 + subroleLeadHeight(job.subroles[0]));
+        ensureSpace(14 + subroleHeight(job.subroles[0]));
         doc.setFont("helvetica", "bold");
         doc.setFontSize(11.5);
         doc.setTextColor(...COLOR.graphite900);
@@ -1207,7 +1253,7 @@ async function downloadPdf() {
         doc.splitTextToSize(job.meta, mainW).forEach(line => { doc.text(line, mainX, y); y += lh(8.5); });
         y += 3;
         job.subroles.forEach(drawSubrole);
-        y += 3;
+        y += 1.5;
       } else {
         drawSimpleJob(job);
       }
@@ -1215,7 +1261,7 @@ async function downloadPdf() {
 
     // Sin salto de página forzado: el CV entra en 2 hojas A4 (29/12/2026).
     // Solo se pasa de hoja si no entran el título y el primer puesto.
-    if (y !== topY) y += 2;
+    if (y !== topY) y += 1.5;
     ensureSpace(7 + priorItemHeight(c.priorExperience[0]));
     heading(c.priorHeading);
     c.priorExperience.forEach(drawPriorItem);
@@ -1225,15 +1271,19 @@ async function downloadPdf() {
     c.education.forEach(ed => eduLine(ed.school, ed.detail));
 
     y += 3;
-    // Keep the heading and its (short) list together, so the heading
-    // never ends up orphaned alone at the bottom of a page.
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    let certLines = 0;
-    c.certifications.forEach(t => { certLines += doc.splitTextToSize(t, mainW - 6).length; });
-    ensureSpace(12 + certLines * lh(9));
+    // Cursos en dos columnas (3 + 3), junto con su título.
+    const certRows = Math.ceil(c.certifications.length / 2);
+    ensureSpace(7 + (certRows - 1) * lh(8.5));
     heading(c.certsHeading);
-    bulletList(c.certifications, { size: 9 });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...COLOR.textMain);
+    c.certifications.forEach((cert, n) => {
+      const x = mainX + (n < certRows ? 0 : mainW * 0.575);
+      const rowY = y + (n % certRows) * lh(8.5);
+      doc.text("\u2022", x, rowY);
+      doc.text(cert, x + 4, rowY);
+    });
 
     const filename = currentLang === "es"
       ? "CV_Nahuel_Cialone.pdf"
